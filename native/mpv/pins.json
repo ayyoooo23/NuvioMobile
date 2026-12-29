@@ -6,6 +6,7 @@
   "libass_repository": "https://github.com/ayyoooo23/mpvNova-libass",
   "libass_commit": "9832f26262b36319b971be0cb6c5fff50f619ee9",
   "mpv_commit": "09cf7a11f27d9caed31b3e8a6c9ddc45ed788c95",
+  "mpv_ass_fade_upload_patch_source": "https://github.com/Laskco/mpvNova/blob/e7a80e0de34b9664339428f8cc33a78cc6deba47/buildscripts/patches/mpv-ass-fade-upload.patch",
   "ffmpeg_commit": "359c82515228774eb683dffce9d623b6b4a2fa53",
   "libplacebo_commit": "b785229836d6879249ecb21551ba098ed549b5f6",
   "dav1d_commit": "2a0775ca5ea055450bdfbfe81758a3c9e001f58a",

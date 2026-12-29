@@ -108,6 +108,7 @@ jobs:
           {
             echo "mpv-android-lib 0.2.2 with only libmpv.so rebuilt, using libass"
             echo "$(jq -r .libass_repository native/mpv/pins.json)/commit/$LIBASS_COMMIT"
+            echo "and its companion mpv patch (mpv-ass-fade-upload)."
             echo
             echo "To use it, set these in NuvioTV's app/build.gradle.kts:"
             echo '```kotlin'
