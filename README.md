@@ -1,56 +1,37 @@
-<div align="center">
+# mpv for Nuvio, with the mpvNova libass fork
 
-  <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
+Builds and hosts the mpv library used by [NuvioTV](https://github.com/ayyoooo23/NuvioTV). It is
+[`mpv-android-lib`](https://github.com/abdallahmehiz/mpv-android) 0.2.2 with one difference:
+`libmpv.so` is rebuilt with [this libass fork](https://github.com/ayyoooo23/mpvNova-libass), fixed to
+Performance mode and 4 render threads. Every other file in the AAR is byte-identical.
 
-  <p>
-    A free, open-source media app for your phone, your desktop, and the TV you already own.
-    <br />
-    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
-  </p>
+This repository used to be a fork of the NuvioMobile app. **Do not use GitHub's "Sync fork" button**: it
+would bring the app's code back.
 
-  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioMobile/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
+**Do not delete releases that an app still uses.** NuvioTV downloads the AAR from them on every clean build.
 
-</div>
+## Updating libass
 
-## Get Nuvio Mobile
+1. Sync [`mpvNova-libass`](https://github.com/ayyoooo23/mpvNova-libass) with its upstream ("Sync fork" is fine there).
+2. Here, open **Actions → Build mpv with pinned libass fork → Run workflow** and keep the defaults. This
+   builds the newest `master` and publishes it as the next `native-mpv-0.2.2-N` release.
+3. Copy the release name and checksum from the release notes into `app/build.gradle.kts` in NuvioTV.
+4. Build NuvioTV and test playback on a device.
 
-- [Android on Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app)
-- [Android APK](https://github.com/NuvioMedia/NuvioMobile/releases/latest)
-- iOS via AltStore or SideStore: add [this source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json) in the app's Sources section, then install Nuvio.
-- iOS beta builds: add [the beta source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store-beta.json) instead to get pre-releases as well.
+To build without publishing, untick **Publish**. If the build stops at `libass-mpv-defaults.patch`, the fork
+changed the lines that patch edits and the patch needs updating.
 
-## Build from source
+## Contents
 
-```bash
-git clone https://github.com/NuvioMedia/NuvioMobile.git
-cd NuvioMobile
-```
+| File in `native/mpv` | Purpose |
+| --- | --- |
+| `pins.json` | Exact source commits and tool versions |
+| `libass-mpv-defaults.patch` | Fixes Performance mode and 4 threads in libass |
+| `build.sh`, `libass.sh` | Rebuild `libmpv.so` for one architecture |
+| `package.py` | Puts the four `libmpv.so` files in the AAR and checks nothing else changed |
+| `resolve.sh`, `pin-libass.sh` | Pick the libass commit and release name for a build |
 
-### Android
+Each release includes a `provenance.json` with the exact commits and checksums it was built from.
 
-Android development requires Android Studio and the Android SDK.
-
-```bash
-./gradlew :androidApp:assembleFullDebug
-```
-
-### iOS
-
-iOS development requires macOS and Xcode.
-
-```bash
-env NUVIO_IOS_DISTRIBUTION=full xcodebuild \
-  -project iosApp/iosApp.xcodeproj \
-  -scheme iosApp \
-  -configuration Debug \
-  -sdk iphonesimulator \
-  -derivedDataPath build/ios-derived-full-simulator \
-  CODE_SIGNING_ALLOWED=NO \
-  build
-```
-
-The shared app is built with Kotlin Multiplatform and Compose Multiplatform.
-
-## License
-
-[GNU General Public License v3.0](./LICENSE)
+The settings are compiled in rather than read from the `LIBASS_*` environment variables, because those are
+shared by the whole app and ExoPlayer's own libass reads them too.
