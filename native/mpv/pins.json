@@ -1,0 +1,17 @@
+{
+  "wrapper_repository": "https://github.com/abdallahmehiz/mpv-android",
+  "wrapper_commit": "ad0cee3dc001960086d089d9c5b2ccc9902b8339",
+  "base_aar_url": "https://repo.maven.apache.org/maven2/io/github/abdallahmehiz/mpv-android-lib-android/0.2.2/mpv-android-lib-android-0.2.2.aar",
+  "base_aar_sha256": "4436e94ed57bf67406c5442569ac513a0e3efc1bb99b71260d7b33d780be8044",
+  "libass_repository": "https://github.com/ayyoooo23/mpvNova-libass",
+  "libass_commit": "9832f26262b36319b971be0cb6c5fff50f619ee9",
+  "mpv_commit": "09cf7a11f27d9caed31b3e8a6c9ddc45ed788c95",
+  "ffmpeg_commit": "359c82515228774eb683dffce9d623b6b4a2fa53",
+  "libplacebo_commit": "b785229836d6879249ecb21551ba098ed549b5f6",
+  "dav1d_commit": "2a0775ca5ea055450bdfbfe81758a3c9e001f58a",
+  "gas_preprocessor_commit": "ac1836309c2e77023c228b7184485597286289d3",
+  "ndk_version": "30.0.16248370",
+  "meson_version": "1.12.1",
+  "libass_mode": "performance",
+  "libass_render_threads": 4
+}
