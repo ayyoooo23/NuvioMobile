@@ -27,8 +27,6 @@ jobs:
         arch: [arm64, armv7l, x86, x86_64]
     steps:
       - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
 
       - name: Install native toolchain
         run: |
@@ -55,8 +53,6 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
 
       - uses: actions/download-artifact@v8
         with:
