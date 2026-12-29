@@ -343,9 +343,9 @@ tasks.withType<KotlinCompilationTask<*>>().configureEach {
     dependsOn(generateRuntimeConfigs)
 }
 
-abstract class DownloadAudioSyncRuntimeTask : DefaultTask() {
+abstract class DownloadPinnedAarTask : DefaultTask() {
     @get:Input
-    abstract val version: Property<String>
+    abstract val url: Property<String>
 
     @get:Input
     abstract val sha256: Property<String>
@@ -358,15 +358,14 @@ abstract class DownloadAudioSyncRuntimeTask : DefaultTask() {
         val aar = outputFile.get().asFile
         aar.parentFile.mkdirs()
         val partial = File(aar.path + ".part")
-        val url = URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v${version.get()}/sherpa-onnx-${version.get()}.aar")
         try {
-            url.toURL().openConnection().apply {
+            URI(url.get()).toURL().openConnection().apply {
                 connectTimeout = 30_000
                 readTimeout = 60_000
             }.getInputStream().use { input -> partial.outputStream().use { input.copyTo(it) } }
             val digest = MessageDigest.getInstance("SHA-256")
                 .digest(partial.readBytes()).joinToString("") { "%02x".format(it) }
-            check(digest == sha256.get()) { "Checksum mismatch for $url" }
+            check(digest == sha256.get()) { "Checksum mismatch for ${url.get()}" }
             Files.move(partial.toPath(), aar.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
             partial.delete()
@@ -379,10 +378,21 @@ abstract class DownloadAudioSyncRuntimeTask : DefaultTask() {
 val sherpaOnnxVersion = "1.13.8"
 val sherpaOnnxSha256 = "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
 val sherpaOnnxAar = layout.buildDirectory.file("audio-sync/sherpa-onnx-$sherpaOnnxVersion.aar")
-val downloadAudioSyncRuntime = tasks.register<DownloadAudioSyncRuntimeTask>("downloadAudioSyncRuntime") {
-    version.set(sherpaOnnxVersion)
+val downloadAudioSyncRuntime = tasks.register<DownloadPinnedAarTask>("downloadAudioSyncRuntime") {
+    url.set("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaOnnxVersion/sherpa-onnx-$sherpaOnnxVersion.aar")
     sha256.set(sherpaOnnxSha256)
     outputFile.set(sherpaOnnxAar)
+}
+
+// mpv-android-lib 0.2.2 with only libmpv.so rebuilt, to replace its libass. Built and published
+// by .github/workflows/mpv-libass-native.yml from the sources pinned in native/mpv/pins.json.
+val nativeMpvRelease = "native-mpv-0.2.2-1"
+val nativeMpvSha256 = "8eaa4285449a2e61456ee9fb22c49178ac131a5e3cdd53de6d9ce2ae0cec7fc2"
+val nativeMpvAar = layout.buildDirectory.file("native-mpv/$nativeMpvRelease.aar")
+val downloadNativeMpv = tasks.register<DownloadPinnedAarTask>("downloadNativeMpv") {
+    url.set("https://github.com/ayyoooo23/NuvioMobile/releases/download/$nativeMpvRelease/mpv-android-lib-nuvio.aar")
+    sha256.set(nativeMpvSha256)
+    outputFile.set(nativeMpvAar)
 }
 
 kotlin {
@@ -530,7 +540,7 @@ kotlin {
                 implementation("androidx.media3:media3-database:1.8.0")
                 implementation("androidx.media3:media3-effect:1.8.0")
                 implementation("androidx.annotation:annotation-experimental:1.3.1")
-                implementation(libs.mpv.android.lib)
+                implementation(files(nativeMpvAar).builtBy(downloadNativeMpv))
                 implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("lib-*.aar"))))
                 if (androidDistribution == "full") {
                     implementation(files("libs/quickjs-kt-android-1.0.5-nuvio.aar"))
