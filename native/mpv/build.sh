@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rebuilds libmpv.so for one architecture from the sources of mpv-android-lib 0.2.2,
-# with libass replaced by the pinned fork.
+# with libass replaced by the pinned fork and its companion mpv patch applied.
 set -euo pipefail
 
 native_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -46,6 +46,7 @@ checkout https://github.com/videolan/dav1d "$(pin dav1d_commit)" "$scripts_dir/d
 for patch in "$scripts_dir"/patches/*.patch; do
     git -C "$scripts_dir/deps/mpv" apply "$patch"
 done
+git -C "$scripts_dir/deps/mpv" apply "$native_dir/mpv-ass-fade-upload.patch"
 git -C "$scripts_dir/deps/libass" apply "$native_dir/libass-mpv-defaults.patch"
 install -m 755 "$native_dir/libass.sh" "$scripts_dir/scripts/libass.sh"
 
@@ -68,6 +69,10 @@ llvm="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 "$llvm/llvm-strings" "$out/libmpv.so" > "$out/strings.txt"
 if ! grep -qF 'Nuvio mpv libass: performance mode, 4 render threads' "$out/strings.txt"; then
     echo 'libmpv.so does not contain the patched libass.' >&2
+    exit 1
+fi
+if ! grep -qF 'OSD atlas uploaded' "$out/strings.txt"; then
+    echo 'libmpv.so does not contain the subtitle atlas patch.' >&2
     exit 1
 fi
 if grep -qE 'LIBASS_(EXPERIMENTAL_EDGES|RENDER_THREADS)' "$out/strings.txt"; then
