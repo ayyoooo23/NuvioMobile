@@ -1,0 +1,30 @@
+diff --git a/libass/ass_render.c b/libass/ass_render.c
+index 45843df..39ceed4 100644
+--- a/libass/ass_render.c
++++ b/libass/ass_render.c
+@@ -170,16 +170,16 @@ ASS_Renderer *ass_renderer_init(ASS_Library *library)
+ 
+     priv->library = library;
+     priv->ftlibrary = ft;
+-    const char *edges = getenv("LIBASS_EXPERIMENTAL_EDGES");
+-    priv->experimental_edges = edges ? (!strcmp(edges, "2") ? 2 : (!strcmp(edges, "1") ? 1 : 0)) : 0;
+-    if (priv->experimental_edges)
+-        ass_msg(library, MSGL_INFO, "Experimental ASS edge processing enabled (level %d)",
+-                priv->experimental_edges);
+-#ifdef ASS_EVENT_THREADS
+-    const char *threads_env = getenv("LIBASS_RENDER_THREADS");
+-    priv->render_threads_set = threads_env != NULL;
+-    priv->render_threads_limit = threads_env ? atoi(threads_env) : 4;
++#ifndef ASS_EVENT_THREADS
++#error "Nuvio's mpv needs libass built with ASS_EVENT_THREADS"
+ #endif
++    // Fixed instead of read from LIBASS_*: those variables are process-wide and
++    // also used by ExoPlayer's own libass (libasskt.so).
++    priv->experimental_edges = 1;
++    priv->render_threads_set = true;
++    priv->render_threads_limit = 4;
++    ass_msg(library, MSGL_INFO,
++            "Nuvio mpv libass: performance mode, 4 render threads");
+     // images_root and related stuff is zero-filled in calloc
+ 
+     unsigned flags = ASS_CPU_FLAG_ALL;

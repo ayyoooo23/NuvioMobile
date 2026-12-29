@@ -1,0 +1,89 @@
+name: Build mpv with pinned libass fork
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: New release tag for the AAR (leave empty to only build)
+        required: false
+        type: string
+        default: native-mpv-0.2.2-1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mpv-libass-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: libmpv.so (${{ matrix.arch }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, armv7l, x86, x86_64]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install native toolchain
+        run: |
+          pin() { python3 -c 'import json,sys; print(json.load(open("native/mpv/pins.json"))[sys.argv[1]])' "$1"; }
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake pkgconf libtool ninja-build gperf nasm
+          python3 -m pip install --break-system-packages "meson==$(pin meson_version)"
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$(pin ndk_version)" > /dev/null
+
+      - name: Rebuild mpv
+        run: bash native/mpv/build.sh '${{ matrix.arch }}'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libmpv-${{ matrix.arch }}
+          path: native-output/
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: libmpv-*
+          path: native-output
+          merge-multiple: true
+
+      - name: Package and verify AAR
+        run: python3 native/mpv/package.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mpv-android-lib-nuvio
+          path: |
+            native-output/mpv-android-lib-nuvio.aar
+            native-output/provenance.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish AAR release
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            native-output/mpv-android-lib-nuvio.aar native-output/provenance.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$RELEASE_TAG" --prerelease --latest=false \
+            --notes "Native build dependency, not an app release: mpv-android-lib 0.2.2 with libass replaced. See native/mpv."
